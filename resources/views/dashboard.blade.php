@@ -1,0 +1,248 @@
+@extends('layouts.app')
+
+@section('content')
+    <div class="max-w-7xl mx-auto">
+        <!-- Header & Stats -->
+        <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-12">
+            <div>
+                <h1 class="text-4xl font-extrabold text-slate-900 tracking-tight mb-2">ELIGIBLE</h1>
+                <p class="text-slate-500 font-medium">Sistem penentuan siswa terbaik dengan akurasi tinggi.</p>
+            </div>
+            
+            <div class="flex gap-4">
+                <div class="glass-card px-6 py-4 rounded-3xl flex items-center gap-4">
+                    <div class="w-12 h-12 bg-brand-50 rounded-2xl flex items-center justify-center text-brand-600">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                    </div>
+                    <div>
+                        <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">Total Siswa</p>
+                        <p class="text-2xl font-black text-slate-800">{{ $studentsCount }}</p>
+                    </div>
+                </div>
+                <div class="glass-card px-6 py-4 rounded-3xl flex items-center gap-4">
+                    <div class="w-12 h-12 bg-emerald-50 rounded-2xl flex items-center justify-center text-emerald-600">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                    </div>
+                    <div>
+                        <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">Eligible</p>
+                        <p class="text-2xl font-black text-emerald-600">{{ $eligibleCount }}<span class="text-sm font-medium text-slate-300 ml-1">/ {{ $quota }}</span></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            <!-- Left: Controls -->
+            <div class="lg:col-span-4 space-y-8">
+                <!-- Upload Box -->
+                <div class="glass-card p-8 rounded-[2rem] relative overflow-hidden group">
+                    <div class="flex items-center justify-between mb-6 relative z-10">
+                        <h3 class="text-xl font-bold text-slate-800">Upload Data</h3>
+                        <a href="{{ route('template.download') }}" class="inline-flex items-center gap-1.5 text-xs font-bold text-brand-600 bg-brand-50 px-4 py-2 rounded-xl hover:bg-brand-600 hover:text-white transition-all duration-300 shadow-sm">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                            Unduh Template
+                        </a>
+                    </div>
+
+                    <form action="{{ route('import') }}" method="POST" enctype="multipart/form-data" class="space-y-4">
+                        @csrf
+                        <div class="relative">
+                            <input type="file" name="file" id="file" class="hidden" accept=".csv" required onchange="document.getElementById('file-label').textContent = this.files[0].name" />
+                            <label for="file" id="file-label" class="flex flex-col items-center justify-center w-full py-10 border-2 border-dashed border-slate-200 rounded-3xl cursor-pointer hover:bg-slate-50 transition-all hover:border-brand-300 group/label">
+                                <div class="w-14 h-14 bg-brand-50 rounded-2xl flex items-center justify-center text-brand-500 mb-4 group-hover/label:scale-110 transition-transform">
+                                    <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                                </div>
+                                <span class="text-sm font-bold text-slate-500">Pilih File CSV</span>
+                            </label>
+                        </div>
+                        <button type="submit" class="w-full btn-premium btn-primary text-sm">
+                            Mulai Proses Seleksi
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Weights Box -->
+                <div class="glass-card p-8 rounded-[2rem]">
+                    <h3 class="text-xl font-bold text-slate-800 mb-6">Bobot Semester</h3>
+                    <form action="{{ route('weights.update') }}" method="POST">
+                        @csrf
+                        <div class="space-y-5 mb-8">
+                            @foreach($criterias as $criteria)
+                            <div>
+                                <div class="flex justify-between items-center mb-3">
+                                    <span class="text-xs font-bold text-slate-400 uppercase tracking-widest">{{ $criteria->name }}</span>
+                                    <div class="flex items-center gap-1">
+                                        <input type="number" 
+                                               min="0" 
+                                               max="100" 
+                                               value="{{ $criteria->weight * 100 }}" 
+                                               class="w-16 px-2 py-1 bg-indigo-50 border border-indigo-100 rounded-lg text-xs font-black text-indigo-600 text-center focus:outline-none focus:ring-2 focus:ring-indigo-500 weight-input"
+                                               data-id="{{ $criteria->id }}">
+                                        <span class="text-xs font-bold text-indigo-400">%</span>
+                                    </div>
+                                </div>
+                                <input type="range" 
+                                       name="weights[{{ $criteria->id }}]" 
+                                       min="0" 
+                                       max="100" 
+                                       value="{{ $criteria->weight * 100 }}" 
+                                       class="w-full h-1.5 bg-slate-100 rounded-full appearance-none cursor-pointer accent-indigo-600 weight-slider"
+                                       data-id="{{ $criteria->id }}">
+                            </div>
+                            @endforeach
+                        </div>
+                        <div class="p-4 bg-slate-50 rounded-2xl flex justify-between items-center mb-6 border border-slate-100">
+                            <span class="text-sm font-bold text-slate-500">Total Bobot:</span>
+                            <span id="total-weight-display" class="text-lg font-black text-indigo-600">100%</span>
+                        </div>
+                        <button type="submit" class="w-full py-3 rounded-2xl border-2 border-slate-100 hover:border-brand-200 hover:bg-brand-50 text-slate-700 font-bold text-sm transition-all shadow-sm">
+                            Perbarui & Hitung Ulang
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Right: Results Table -->
+            <div class="lg:col-span-8" id="ranking-table">
+                <div class="glass-card rounded-[2.5rem] overflow-hidden">
+                    <div class="p-8 flex justify-between items-center border-b border-slate-100/60">
+                        <h3 class="text-2xl font-black text-slate-800 tracking-tight">Ranking Siswa</h3>
+                        <div class="flex gap-2">
+                             <form action="{{ route('delete.all') }}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin menghapus SELURUH data siswa? Tindakan ini tidak bisa dibatalkan.')">
+                                @csrf
+                                <button type="submit" class="p-2.5 rounded-xl bg-rose-50 text-rose-600 hover:bg-rose-600 hover:text-white transition-all duration-300" title="Bersihkan Semua Data">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+                                </button>
+                             </form>
+                             <div class="w-px h-10 bg-slate-100 mx-1"></div>
+                             <a href="{{ route('export.excel') }}" class="p-2.5 rounded-xl bg-slate-50 text-slate-600 hover:bg-slate-100 transition-colors" title="Export CSV">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                            </a>
+                            <a href="{{ route('export.pdf') }}" class="p-2.5 rounded-xl bg-rose-50 text-rose-600 hover:bg-rose-100 transition-colors" title="Export PDF">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+                            </a>
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left">
+                            <thead>
+                                <tr class="bg-slate-50/50">
+                                    <th class="px-8 py-5 text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">Rank</th>
+                                    <th class="px-6 py-5 text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">Identitas Siswa</th>
+                                    <th class="px-6 py-5 text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">Skor SAW</th>
+                                    <th class="px-6 py-5 text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">Status</th>
+                                    <th class="px-8 py-5 text-right text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">Opsi</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100/60">
+                                @forelse($results as $result)
+                                <tr class="group hover:bg-slate-50/40 transition-colors {{ !$result->student->is_active ? 'opacity-40 grayscale' : '' }}">
+                                    <td class="px-8 py-6">
+                                        <div class="w-10 h-10 flex items-center justify-center rounded-2xl {{ $result->rank <= 3 && $result->student->is_active ? 'bg-amber-100 text-amber-700 font-black' : 'bg-slate-100 text-slate-600 font-bold' }} shadow-sm">
+                                            {{ $result->rank > 0 ? $result->rank : '-' }}
+                                        </div>
+                                    </td>
+                                    <td class="px-6 py-6">
+                                        <div class="font-bold text-slate-800">{{ $result->student->nama }}</div>
+                                        <div class="text-xs font-medium text-slate-400">{{ $result->student->nis }}</div>
+                                    </td>
+                                    <td class="px-6 py-6">
+                                        <div class="inline-flex px-3 py-1 rounded-lg bg-indigo-50 text-indigo-700 font-black font-mono text-sm">
+                                            {{ number_format($result->v_score, 4) }}
+                                        </div>
+                                    </td>
+                                    <td class="px-6 py-6">
+                                        @if(!$result->student->is_active)
+                                            <span class="text-xs font-bold text-slate-400">Dibatalkan</span>
+                                        @elseif($result->is_eligible)
+                                            <span class="inline-flex items-center gap-1.5 text-xs font-black text-emerald-600 bg-emerald-50 px-3 py-1 rounded-full">
+                                                <span class="w-1.5 h-1.5 bg-emerald-500 rounded-full"></span>
+                                                ELIGIBLE
+                                            </span>
+                                        @else
+                                            <span class="text-xs font-bold text-rose-400">TIDAK LOLOS</span>
+                                        @endif
+                                    </td>
+                                    <td class="px-8 py-6 text-right">
+                                        <form action="{{ route('student.toggle', $result->student->id) }}" method="POST">
+                                            @csrf
+                                            <button type="submit" class="p-2 rounded-xl border border-slate-100 text-slate-400 hover:text-rose-500 hover:border-rose-100 hover:bg-rose-50 transition-all" onclick="return confirm('Update status siswa?')">
+                                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+                                            </button>
+                                        </form>
+                                    </td>
+                                </tr>
+                                @empty
+                                <tr>
+                                    <td colspan="5" class="px-8 py-20 text-center">
+                                        <p class="text-slate-400 font-medium">Belum ada data yang diproses.</p>
+                                    </td>
+                                </tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+
+                    @if($results->hasPages())
+                        <div class="px-8 py-6 bg-slate-50/50 border-t border-slate-100/60 shadow-inner">
+                            {{ $results->links() }}
+                        </div>
+                    @endif
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Script for weight validation & dynamic UI -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const sliders = document.querySelectorAll('.weight-slider');
+            const inputs = document.querySelectorAll('.weight-input');
+            const totalDisplay = document.getElementById('total-weight-display');
+            
+            function updateTotal() {
+                let total = 0;
+                inputs.forEach(input => {
+                    const value = parseInt(input.value) || 0;
+                    total += value;
+                });
+                
+                totalDisplay.textContent = total + '%';
+                
+                if (total === 100) {
+                    totalDisplay.classList.remove('text-rose-600');
+                    totalDisplay.classList.add('text-indigo-600');
+                } else {
+                    totalDisplay.classList.remove('text-indigo-600');
+                    totalDisplay.classList.add('text-rose-600');
+                }
+            }
+
+            // Sync Slider to Input
+            sliders.forEach(slider => {
+                slider.addEventListener('input', function() {
+                    const id = this.getAttribute('data-id');
+                    const input = document.querySelector(`.weight-input[data-id="${id}"]`);
+                    input.value = this.value;
+                    updateTotal();
+                });
+            });
+
+            // Sync Input to Slider
+            inputs.forEach(input => {
+                input.addEventListener('input', function() {
+                    const id = this.getAttribute('data-id');
+                    const slider = document.querySelector(`.weight-slider[data-id="${id}"]`);
+                    let val = parseInt(this.value);
+                    if (val > 100) { val = 100; this.value = 100; }
+                    if (val < 0 || isNaN(val)) { val = 0; }
+                    slider.value = val;
+                    updateTotal();
+                });
+            });
+            
+            updateTotal();
+        });
+    </script>
+@endsection

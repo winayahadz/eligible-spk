@@ -1,0 +1,66 @@
+@import "tailwindcss";
+@source "../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php";
+@source "../../storage/framework/views/*.php";
+@source "../**/*.blade.php";
+@source "../**/*.js";
+
+/* Google Font - Poppins */
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800;900&display=swap');
+
+@theme {
+    --font-sans: 'Poppins', sans-serif;
+    
+    /* Premium Color Palette */
+    --color-brand-50: #f5f7ff;
+    --color-brand-100: #ebf0fe;
+    --color-brand-200: #dae3ff;
+    --color-brand-500: #4f46e5; /* Indigo-600 */
+    --color-brand-600: #4338ca;
+    --color-brand-700: #3730a3;
+    
+    --color-surface-50: #ffffff;
+    --color-surface-100: #f8fafc;
+    --color-surface-200: #f1f5f9;
+}
+
+@layer base {
+    body {
+        @apply bg-[#f8fafc] text-slate-900;
+        background-image: 
+            radial-gradient(at 0% 0%, rgba(79, 70, 229, 0.05) 0px, transparent 50%),
+            radial-gradient(at 100% 0%, rgba(99, 102, 241, 0.05) 0px, transparent 50%);
+    }
+}
+
+@layer components {
+    .glass-card {
+        @apply bg-white/70 backdrop-blur-xl border border-white/40 shadow-[0_8px_30px_rgb(0,0,0,0.04)];
+    }
+    
+    .sidebar-item {
+        @apply flex items-center gap-3 px-4 py-3 rounded-2xl transition-all duration-300 text-slate-500 hover:text-brand-600 hover:bg-brand-50 font-medium;
+    }
+    
+    .sidebar-item-active {
+        @apply bg-indigo-600 text-white shadow-xl shadow-indigo-200 hover:bg-indigo-700 hover:text-white;
+    }
+
+    .btn-premium {
+        @apply px-6 py-3 rounded-2xl font-semibold transition-all duration-300 transform hover:-translate-y-0.5 active:scale-95;
+    }
+    
+    .btn-primary {
+        @apply bg-brand-600 text-white shadow-lg shadow-brand-500/30 hover:bg-brand-700;
+    }
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+    width: 6px;
+}
+::-webkit-scrollbar-track {
+    @apply bg-transparent;
+}
+::-webkit-scrollbar-thumb {
+    @apply bg-slate-200 rounded-full hover:bg-slate-300;
+}
