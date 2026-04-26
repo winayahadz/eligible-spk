@@ -46,13 +46,13 @@
 
                     <form action="{{ route('import') }}" method="POST" enctype="multipart/form-data" class="space-y-4">
                         @csrf
-                        <div class="relative">
-                            <input type="file" name="file" id="file" class="hidden" accept=".csv" required onchange="document.getElementById('file-label').textContent = this.files[0].name" />
+                        <div class="relative" id="drop-zone">
+                            <input type="file" name="file" id="file" class="hidden" accept=".csv" required onchange="handleFileSelect(this.files)" />
                             <label for="file" id="file-label" class="flex flex-col items-center justify-center w-full py-10 border-2 border-dashed border-slate-200 rounded-3xl cursor-pointer hover:bg-slate-50 transition-all hover:border-brand-300 group/label">
-                                <div class="w-14 h-14 bg-brand-50 rounded-2xl flex items-center justify-center text-brand-500 mb-4 group-hover/label:scale-110 transition-transform">
+                                <div class="w-14 h-14 bg-brand-50 rounded-2xl flex items-center justify-center text-brand-500 mb-4 group-hover/label:scale-110 transition-transform" id="upload-icon">
                                     <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
                                 </div>
-                                <span class="text-sm font-bold text-slate-500">Pilih File CSV</span>
+                                <span class="text-sm font-bold text-slate-500 text-center px-4" id="file-name-display">Pilih File CSV atau <br/><span class="text-indigo-500">Drag & Drop</span> ke sini</span>
                             </label>
                         </div>
                         <button type="submit" class="w-full btn-premium btn-primary text-sm">
@@ -105,9 +105,15 @@
             <!-- Right: Results Table -->
             <div class="lg:col-span-8" id="ranking-table">
                 <div class="glass-card rounded-[2.5rem] overflow-hidden">
-                    <div class="p-8 flex justify-between items-center border-b border-slate-100/60">
-                        <h3 class="text-2xl font-black text-slate-800 tracking-tight">Ranking Siswa</h3>
-                        <div class="flex gap-2">
+                    <div class="p-8 flex flex-col md:flex-row md:justify-between md:items-end border-b border-slate-100/60 gap-4">
+                        <div>
+                            <h3 class="text-2xl font-black text-slate-800 tracking-tight mb-4">Laporan Sistem</h3>
+                            <div class="flex gap-2">
+                                <button onclick="switchTab('ranking')" id="tab-btn-ranking" class="px-5 py-2 rounded-xl text-sm font-bold bg-indigo-50 text-indigo-700 transition-colors">Hasil Ranking</button>
+                                <button onclick="switchTab('evaluasi')" id="tab-btn-evaluasi" class="px-5 py-2 rounded-xl text-sm font-bold bg-transparent text-slate-500 hover:bg-slate-50 transition-colors">Evaluasi Akurasi</button>
+                            </div>
+                        </div>
+                        <div class="flex gap-2 mb-2">
                              <form action="{{ route('delete.all') }}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin menghapus SELURUH data siswa? Tindakan ini tidak bisa dibatalkan.')">
                                 @csrf
                                 <button type="submit" class="p-2.5 rounded-xl bg-rose-50 text-rose-600 hover:bg-rose-600 hover:text-white transition-all duration-300" title="Bersihkan Semua Data">
@@ -123,6 +129,8 @@
                             </a>
                         </div>
                     </div>
+
+                    <div id="tab-content-ranking">
 
                     <div class="overflow-x-auto">
                         <table class="w-full text-left">
@@ -189,6 +197,80 @@
                             {{ $results->links() }}
                         </div>
                     @endif
+                    </div>
+
+                    <div id="tab-content-evaluasi" class="hidden">
+                        @if($evaluation)
+                            <div class="p-8 space-y-8">
+                                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                                    <div class="p-6 rounded-[2rem] border-2 border-slate-100 {{ $evaluation['spearman'] >= 0.7 ? 'bg-emerald-50 border-emerald-100' : 'bg-rose-50 border-rose-100' }} shadow-sm">
+                                        <p class="text-xs font-bold text-slate-500 uppercase tracking-widest mb-2">Korelasi Spearman ($r_s$)</p>
+                                        <p class="text-4xl font-black tracking-tighter mb-2 {{ $evaluation['spearman'] >= 0.7 ? 'text-emerald-700' : 'text-rose-700' }}">{{ $evaluation['spearman'] }}</p>
+                                        <p class="text-sm font-bold {{ $evaluation['spearman'] >= 0.7 ? 'text-emerald-600' : 'text-rose-600' }}">
+                                            @if($evaluation['spearman'] >= 0.7)
+                                                <span class="inline-flex items-center gap-1.5"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg> Sistem Sangat Akurat (Valid)</span>
+                                            @else
+                                                <span class="inline-flex items-center gap-1.5"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg> Bobot Perlu Dievaluasi</span>
+                                            @endif
+                                        </p>
+                                    </div>
+                                    <div class="p-6 rounded-[2rem] border-2 border-slate-100 bg-white shadow-sm">
+                                        <p class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-2">Akurasi Top-1</p>
+                                        <p class="text-4xl font-black text-slate-800 tracking-tighter mb-2">{{ $evaluation['top1_accuracy'] }}%</p>
+                                        <p class="text-sm font-medium text-slate-500">Kesesuaian Peringkat 1</p>
+                                    </div>
+                                    <div class="p-6 rounded-[2rem] border-2 border-slate-100 bg-white shadow-sm">
+                                        <p class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-2">Akurasi Top-40%</p>
+                                        <p class="text-4xl font-black text-slate-800 tracking-tighter mb-2">{{ $evaluation['top40_accuracy'] }}%</p>
+                                        <p class="text-sm font-medium text-slate-500">Kesesuaian Daftar Eligible</p>
+                                    </div>
+                                </div>
+                                
+                                <div class="border-2 border-slate-100 rounded-3xl overflow-hidden bg-white shadow-sm">
+                                    <table class="w-full text-left">
+                                        <thead class="bg-slate-50/80 border-b border-slate-100">
+                                            <tr>
+                                                <th class="px-6 py-4 text-xs font-black text-slate-500 uppercase tracking-wider">Nama Siswa</th>
+                                                <th class="px-6 py-4 text-xs font-black text-slate-500 uppercase tracking-wider text-center">Rank SPK</th>
+                                                <th class="px-6 py-4 text-xs font-black text-slate-500 uppercase tracking-wider text-center">Rank Pakar</th>
+                                                <th class="px-6 py-4 text-xs font-black text-slate-500 uppercase tracking-wider text-center">Selisih ($d$)</th>
+                                                <th class="px-6 py-4 text-xs font-black text-slate-500 uppercase tracking-wider text-center">$d^2$</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody class="divide-y divide-slate-50">
+                                            @foreach($evaluation['eval_results'] as $eval)
+                                                <tr class="hover:bg-slate-50/50 transition-colors">
+                                                    <td class="px-6 py-4 font-bold text-slate-700">{{ $eval['nama'] }}</td>
+                                                    <td class="px-6 py-4 text-center">
+                                                        <span class="inline-flex w-8 h-8 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 font-bold">{{ $eval['rank_spk'] }}</span>
+                                                    </td>
+                                                    <td class="px-6 py-4 text-center">
+                                                        <span class="inline-flex w-8 h-8 items-center justify-center rounded-xl bg-slate-100 text-slate-600 font-bold">{{ $eval['rank_pakar'] }}</span>
+                                                    </td>
+                                                    <td class="px-6 py-4 text-center font-mono text-slate-400 font-bold">{{ $eval['d'] }}</td>
+                                                    <td class="px-6 py-4 text-center font-mono text-slate-400 font-bold">{{ $eval['d2'] }}</td>
+                                                </tr>
+                                            @endforeach
+                                        </tbody>
+                                        <tfoot class="bg-slate-50/80 border-t border-slate-100 font-bold text-slate-700">
+                                            <tr>
+                                                <td colspan="4" class="px-6 py-4 text-right uppercase text-xs tracking-wider text-slate-500">Total $\sum d^2$:</td>
+                                                <td class="px-6 py-4 text-center text-lg text-indigo-600">{{ $evaluation['d2_sum'] }}</td>
+                                            </tr>
+                                        </tfoot>
+                                    </table>
+                                </div>
+                            </div>
+                        @else
+                            <div class="p-20 text-center">
+                                <div class="w-20 h-20 bg-slate-50 rounded-[2rem] flex items-center justify-center mx-auto mb-6 text-slate-400">
+                                    <svg class="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                </div>
+                                <h4 class="text-xl font-black text-slate-800 mb-2 tracking-tight">Evaluasi Belum Tersedia</h4>
+                                <p class="text-slate-500 font-medium max-w-md mx-auto">Sistem memerlukan acuan <b>Urutan Pakar</b> untuk menghitung akurasi. Silakan unggah data CSV dengan menyertakan kolom "Urutan".</p>
+                            </div>
+                        @endif
+                    </div>
                 </div>
             </div>
         </div>
@@ -244,5 +326,71 @@
             
             updateTotal();
         });
+
+        // Drag and Drop Logic
+        const dropZone = document.getElementById('drop-zone');
+        const fileInput = document.getElementById('file');
+        const fileDisplay = document.getElementById('file-name-display');
+        const fileLabel = document.getElementById('file-label');
+
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            dropZone.addEventListener(eventName, preventDefaults, false);
+        });
+
+        function preventDefaults(e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+
+        ['dragenter', 'dragover'].forEach(eventName => {
+            dropZone.addEventListener(eventName, () => {
+                fileLabel.classList.add('bg-indigo-50', 'border-indigo-300');
+                fileLabel.classList.remove('border-slate-200');
+            }, false);
+        });
+
+        ['dragleave', 'drop'].forEach(eventName => {
+            dropZone.addEventListener(eventName, () => {
+                fileLabel.classList.remove('bg-indigo-50', 'border-indigo-300');
+                fileLabel.classList.add('border-slate-200');
+            }, false);
+        });
+
+        dropZone.addEventListener('drop', handleDrop, false);
+
+        function handleDrop(e) {
+            const dt = e.dataTransfer;
+            const files = dt.files;
+            if (files.length) {
+                fileInput.files = files;
+                handleFileSelect(files);
+            }
+        }
+
+        function handleFileSelect(files) {
+            if (files.length) {
+                fileDisplay.innerHTML = `<span class="text-indigo-600 font-black">${files[0].name}</span>`;
+                fileLabel.classList.add('border-indigo-400', 'bg-indigo-50/30');
+            }
+        }
+
+        function switchTab(tab) {
+            const btnRanking = document.getElementById('tab-btn-ranking');
+            const btnEvaluasi = document.getElementById('tab-btn-evaluasi');
+            const contentRanking = document.getElementById('tab-content-ranking');
+            const contentEvaluasi = document.getElementById('tab-content-evaluasi');
+
+            if (tab === 'ranking') {
+                btnRanking.className = 'px-5 py-2 rounded-xl text-sm font-bold bg-indigo-50 text-indigo-700 transition-colors';
+                btnEvaluasi.className = 'px-5 py-2 rounded-xl text-sm font-bold bg-transparent text-slate-500 hover:bg-slate-50 transition-colors';
+                contentRanking.classList.remove('hidden');
+                contentEvaluasi.classList.add('hidden');
+            } else {
+                btnEvaluasi.className = 'px-5 py-2 rounded-xl text-sm font-bold bg-indigo-50 text-indigo-700 transition-colors';
+                btnRanking.className = 'px-5 py-2 rounded-xl text-sm font-bold bg-transparent text-slate-500 hover:bg-slate-50 transition-colors';
+                contentEvaluasi.classList.remove('hidden');
+                contentRanking.classList.add('hidden');
+            }
+        }
     </script>
 @endsection

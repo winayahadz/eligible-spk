@@ -22,7 +22,7 @@
     <!-- Main Content -->
     <main class="max-w-7xl mx-auto p-6 lg:p-12">
         @if ($errors->any())
-            <div class="mb-8 p-6 rounded-3xl bg-rose-50 border border-rose-100 text-rose-800 shadow-sm animate-slide-in">
+            <div class="mb-8 p-6 rounded-3xl bg-rose-50 border border-rose-100 text-rose-800 shadow-sm animate-slide-in alert-message transition-all duration-500">
                 <div class="flex items-center gap-3 mb-2 font-bold">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
                     Mohon Maaf, Terjadi Kesalahan:
@@ -36,7 +36,7 @@
         @endif
 
         @if (session('success'))
-            <div class="mb-8 p-6 rounded-3xl bg-slate-900 text-white shadow-2xl shadow-slate-900/20 flex items-center gap-4 animate-slide-in">
+            <div class="mb-8 p-6 rounded-3xl bg-slate-900 text-white shadow-2xl shadow-slate-900/20 flex items-center gap-4 animate-slide-in alert-message transition-all duration-500">
                 <div class="w-10 h-10 bg-emerald-500 rounded-2xl flex items-center justify-center">
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg>
                 </div>
@@ -45,7 +45,7 @@
         @endif
 
         @if (session('error'))
-            <div class="mb-8 p-6 rounded-3xl bg-rose-600 text-white shadow-2xl shadow-rose-600/20 flex items-center gap-4 animate-slide-in">
+            <div class="mb-8 p-6 rounded-3xl bg-rose-600 text-white shadow-2xl shadow-rose-600/20 flex items-center gap-4 animate-slide-in alert-message transition-all duration-500">
                 <div class="w-10 h-10 bg-white/20 rounded-2xl flex items-center justify-center text-white">
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"></path></svg>
                 </div>
@@ -65,5 +65,18 @@
             animation: slide-in 0.4s cubic-bezier(0.16, 1, 0.3, 1);
         }
     </style>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const flashMessages = document.querySelectorAll('.alert-message');
+            flashMessages.forEach(msg => {
+                setTimeout(() => {
+                    msg.style.opacity = '0';
+                    msg.style.transform = 'translateY(-10px)';
+                    setTimeout(() => msg.remove(), 500);
+                }, 4000);
+            });
+        });
+    </script>
 </body>
 </html>

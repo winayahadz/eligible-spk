@@ -113,4 +113,57 @@ class SAWService
             );
         }
     }
+
+    public function calculateSpearman()
+    {
+        $results = SpkResult::with('student')->whereNotNull('rank_pakar')->where('rank_pakar', '>', 0)->get();
+        if ($results->isEmpty()) return null;
+
+        $n = $results->count();
+        if ($n <= 1) return null;
+
+        $sumD2 = 0;
+        $top1Match = false;
+        $eligibleMatchCount = 0;
+
+        $totalUploadedStudents = Student::count();
+        $quota = ceil($totalUploadedStudents * 0.40);
+
+        $evalResults = [];
+
+        foreach ($results as $r) {
+            $d = $r->rank - $r->rank_pakar;
+            $d2 = $d * $d;
+            $sumD2 += $d2;
+
+            if ($r->rank == 1 && $r->rank_pakar == 1) {
+                $top1Match = true;
+            }
+
+            if ($r->rank > 0 && $r->rank <= $quota && $r->rank_pakar <= $quota) {
+                $eligibleMatchCount++;
+            }
+
+            $evalResults[] = [
+                'nama' => $r->student->nama ?? 'Unknown',
+                'rank_spk' => $r->rank,
+                'rank_pakar' => $r->rank_pakar,
+                'd' => $d,
+                'd2' => $d2
+            ];
+        }
+
+        $spearman = 1 - ((6 * $sumD2) / ($n * (($n * $n) - 1)));
+        $top1Accuracy = $top1Match ? 100 : 0;
+        $top40Accuracy = ($quota > 0) ? ($eligibleMatchCount / $quota) * 100 : 0;
+
+        return [
+            'spearman' => round($spearman, 4),
+            'top1_accuracy' => round($top1Accuracy, 2),
+            'top40_accuracy' => round($top40Accuracy, 2),
+            'n' => $n,
+            'd2_sum' => $sumD2,
+            'eval_results' => collect($evalResults)->sortBy('rank_spk')->values()->all()
+        ];
+    }
 }

@@ -14,6 +14,7 @@ class SpkResult extends Model
         'student_id',
         'v_score',
         'rank',
+        'rank_pakar',
         'is_eligible',
     ];
 
