@@ -22,3 +22,6 @@
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# ML Model files (regenerate via: python ml/train_model.py)
+/ml/*.pkl
