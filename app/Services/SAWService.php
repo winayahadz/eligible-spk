@@ -34,7 +34,14 @@ class SAWService
                     // Update as not eligible immediately if below 85
                     SpkResult::updateOrCreate(
                         ['student_id' => $student->id],
-                        ['v_score' => 0, 'rank' => 0, 'is_eligible' => false]
+                        [
+                            'v_score' => 0, 
+                            'rank' => 0, 
+                            'is_eligible' => false,
+                            'proba_ml' => 0,
+                            'label_ml' => 0,
+                            'skor_hybrid' => 0
+                        ]
                     );
                 }
             }
@@ -43,7 +50,7 @@ class SAWService
         if ($eligibleCandidates->isEmpty()) return;
 
         // 2. Prepare Matrix and find Max values for normalization
-        $criterias = Criteria::all();
+        $criterias = Criteria::orderBy('id')->get();
         $maxValues = [];
 
         foreach ($criterias as $criteria) {
@@ -55,36 +62,71 @@ class SAWService
                     $maxScore = $score;
                 }
             }
-            $maxValues[$criteria->id] = $maxScore > 0 ? $maxScore : 1; // prevent division by zero
+            $maxValues[$criteria->id] = $maxScore > 0 ? $maxScore : 1; 
         }
 
-        // 3. Calculate V Score (Normalization * Weight)
+        // --- INTEGRASI MACHINE LEARNING (FASTAPI) ---
+        $mlResults = [];
+        try {
+            $payload = $eligibleCandidates->map(function($student) use ($criterias) {
+                $grades = [];
+                foreach ($criterias as $index => $criteria) {
+                    $grade = $student->grades->firstWhere('criteria_id', $criteria->id);
+                    $grades['s' . ($index + 1)] = (float) ($grade ? $grade->score : 0);
+                }
+                return array_merge(['nama' => $student->nama], $grades);
+            })->values()->toArray();
+
+            $client = new \GuzzleHttp\Client();
+            $url = 'http://127.0.0.1:8001/predict-eligible';
+            
+            $response = $client->post($url, [
+                'json' => $payload,
+                'timeout' => 10 // Batasi 10 detik saja
+            ]);
+
+            if ($response->getStatusCode() === 200) {
+                $mlData = json_decode($response->getBody()->getContents(), true);
+                $mlResults = $mlData['hasil'];
+                \Log::info("API ML Success: Berhasil mengambil " . count($mlResults) . " data prediksi.");
+            }
+        } catch (\Exception $e) {
+            \Log::error("API ML Error pada URL $url: " . $e->getMessage());
+        }
+
+        // 3. Calculate Hybrid Score (0.7 * SAW + 0.3 * ML Proba)
         $results = [];
-        foreach ($eligibleCandidates as $student) {
+        foreach ($eligibleCandidates as $index => $student) {
             $vScore = 0;
             foreach ($criterias as $criteria) {
                 $grade = $student->grades->firstWhere('criteria_id', $criteria->id);
                 $score = $grade ? $grade->score : 0;
-                
-                // Normalization (Benefit: score / max)
                 $normalizedScore = $score / $maxValues[$criteria->id];
-                
-                // Preference Value
                 $vScore += $normalizedScore * $criteria->weight;
             }
+
+            // Ambil probabilitas dari hasil ML (jika ada)
+            $probaMl = isset($mlResults[$index]) ? $mlResults[$index]['proba'] : 0;
+            $labelMl = isset($mlResults[$index]) ? $mlResults[$index]['label'] : 0;
+
+            // Hybrid Score sesuai template Pertemuan 9: (0.7 * SAW) + (0.3 * ML)
+            $skorHybrid = (0.7 * $vScore) + (0.3 * $probaMl);
 
             $results[] = [
                 'student_id' => $student->id,
                 'v_score' => $vScore,
+                'proba_ml' => $probaMl,
+                'label_ml' => $labelMl,
+                'skor_hybrid' => $skorHybrid,
             ];
         }
 
-        // 4. Sort by V Score DESC (Ranking)
+        // 4. Sort by Skor Hybrid DESC (Ranking Baru)
         usort($results, function($a, $b) {
-            return $b['v_score'] <=> $a['v_score'];
+            return $b['skor_hybrid'] <=> $a['skor_hybrid'];
         });
 
-        // 5. Determine Quota (40% of TOTAL uploaded students, not just candidates)
+        // 5. Determine Quota (40%)
         $totalUploadedStudents = Student::count();
         $quota = ceil($totalUploadedStudents * 0.40);
 
@@ -97,6 +139,9 @@ class SAWService
                 ['student_id' => $result['student_id']],
                 [
                     'v_score' => $result['v_score'],
+                    'proba_ml' => $result['proba_ml'],
+                    'label_ml' => $result['label_ml'],
+                    'skor_hybrid' => $result['skor_hybrid'],
                     'rank' => $rank,
                     'is_eligible' => $isEligible
                 ]
@@ -104,12 +149,19 @@ class SAWService
             $rank++;
         }
 
-        // Handle inactive students setting their results to 0/false if they were skipped above
+        // Handle inactive students
         $inactiveStudents = Student::where('is_active', false)->get();
         foreach ($inactiveStudents as $inactive) {
             SpkResult::updateOrCreate(
                 ['student_id' => $inactive->id],
-                ['v_score' => 0, 'rank' => 0, 'is_eligible' => false]
+                [
+                    'v_score' => 0, 
+                    'rank' => 0, 
+                    'is_eligible' => false,
+                    'proba_ml' => 0,
+                    'label_ml' => 0,
+                    'skor_hybrid' => 0
+                ]
             );
         }
     }

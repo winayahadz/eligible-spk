@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @section('content')
-    <div class="max-w-7xl mx-auto">
+    <div class="max-w-[95%] mx-auto">
         <!-- Header & Stats -->
         <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-12">
             <div>
@@ -136,10 +136,13 @@
                         <table class="w-full text-left">
                             <thead>
                                 <tr class="bg-slate-50/50">
-                                    <th class="px-8 py-5 text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">Rank</th>
+                                    <th class="px-8 py-5 text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] cursor-help" title="Urutan posisi siswa berdasarkan Hybrid Score">Rank</th>
                                     <th class="px-6 py-5 text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">Identitas Siswa</th>
-                                    <th class="px-6 py-5 text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">Skor SAW</th>
-                                    <th class="px-6 py-5 text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">Status</th>
+                                    <th class="px-6 py-5 text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] cursor-help" title="Skor murni dari perhitungan rata-rata rapor (bobot 70%)">Skor SAW (70%)</th>
+                                    <th class="px-6 py-5 text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] cursor-help" title="Nilai probabilitas/keyakinan dari AI (bobot 30%)">Skor ML (30%)</th>
+                                    <th class="px-6 py-5 text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] cursor-help" title="Total gabungan SAW + ML untuk penentuan ranking final">Hybrid Score</th>
+                                    <th class="px-6 py-5 text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] cursor-help" title="Penilaian kecerdasan buatan terhadap kelayakan siswa">AI Predict</th>
+                                    <th class="px-6 py-5 text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] cursor-help" title="Keputusan akhir berdasarkan kuota 40% sekolah">Status</th>
                                     <th class="px-8 py-5 text-right text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">Opsi</th>
                                 </tr>
                             </thead>
@@ -156,16 +159,32 @@
                                         <div class="text-xs font-medium text-slate-400">{{ $result->student->nis }}</div>
                                     </td>
                                     <td class="px-6 py-6">
-                                        <div class="inline-flex px-3 py-1 rounded-lg bg-indigo-50 text-indigo-700 font-black font-mono text-sm">
+                                        <div class="inline-flex px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 font-bold font-mono text-[11px]">
                                             {{ number_format($result->v_score, 4) }}
                                         </div>
+                                    </td>
+                                    <td class="px-6 py-6">
+                                        <div class="inline-flex px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-600 font-bold font-mono text-[11px]">
+                                            {{ number_format($result->proba_ml, 4) }}
+                                        </div>
+                                    </td>
+                                    <td class="px-6 py-6">
+                                        <div class="inline-flex px-3 py-1 rounded-lg bg-brand-50 text-brand-700 font-black font-mono text-sm shadow-sm border border-brand-100">
+                                            {{ number_format($result->skor_hybrid, 4) }}
+                                        </div>
+                                    </td>
+                                    <td class="px-6 py-6">
+                                        <span class="inline-flex items-center gap-1 text-[10px] font-black {{ $result->label_ml ? 'text-indigo-600' : 'text-slate-400' }}">
+                                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                                            {{ $result->label_ml ? 'REKOMEN' : 'TIDAK' }}
+                                        </span>
                                     </td>
                                     <td class="px-6 py-6">
                                         @if(!$result->student->is_active)
                                             <span class="text-xs font-bold text-slate-400">Dibatalkan</span>
                                         @elseif($result->is_eligible)
-                                            <span class="inline-flex items-center gap-1.5 text-xs font-black text-emerald-600 bg-emerald-50 px-3 py-1 rounded-full">
-                                                <span class="w-1.5 h-1.5 bg-emerald-500 rounded-full"></span>
+                                            <span class="inline-flex items-center gap-1.5 text-xs font-black text-emerald-600 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-100">
+                                                <span class="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-pulse"></span>
                                                 ELIGIBLE
                                             </span>
                                         @else

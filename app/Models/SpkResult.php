@@ -15,6 +15,9 @@ class SpkResult extends Model
         'v_score',
         'rank',
         'rank_pakar',
+        'proba_ml',
+        'label_ml',
+        'skor_hybrid',
         'is_eligible',
     ];
 
